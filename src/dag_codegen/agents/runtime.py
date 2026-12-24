@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 from dag_codegen.agents.context import ProjectContext
-from dag_codegen.models import AgentConfiguration, AgentExecutionResult, DAGNode, TaskStatus, ToolDef
+from dag_codegen.models import AgentConfiguration, AgentExecutionResult, DAGNode, TaskStatus, ToolDef\nfrom dag_codegen.agents.registry import RegisteredTool
 
 class AgentBackend(Protocol):
     """Backend contract shared by local test doubles and LLM-backed implementations."""
@@ -19,7 +19,7 @@ class ConfiguredAgent:
     def __init__(self, configuration: AgentConfiguration, task: DAGNode,
                  project_context: ProjectContext,
                  dependency_outputs: Mapping[str, AgentExecutionResult],
-                 tools: Sequence[ToolDef], backend: AgentBackend) -> None:
+                 tools: Sequence[ToolDef], backend: AgentBackend,\n                 registered_tools: Sequence[RegisteredTool] = ()) -> None:
         self.configuration = configuration
         self.task = task
         self.project_context = project_context

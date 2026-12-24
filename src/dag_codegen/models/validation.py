@@ -101,12 +101,21 @@ class ValidationLevelResult(StrictModel):
     duration_seconds: float = Field(default=0.0, ge=0.0)
     skip_reason: str | None = Field(default=None)
 
+    @field_validator("screenshot_paths")
+    @classmethod
+    def _validate_screenshot_paths(cls, values: list[str]) -> list[str]:
+        return [normalize_safe_relative_path(path) for path in values]
+
     @model_validator(mode="after")
     def _prevent_fabricated_pass(self) -> ValidationLevelResult:
         if not self.executed and self.passed:
             raise ValueError(
                 f"Validation level {self.level.value!r} cannot report passed=True when executed=False"
             )
+        if not self.executed and not (self.skip_reason and self.skip_reason.strip()):
+            raise ValueError("A non-executed validation level must provide a skip_reason")
+        if self.executed and self.skip_reason is not None:
+            raise ValueError("An executed validation level must not provide a skip_reason")
         blocking = [
             i
             for i in self.issues
@@ -136,6 +145,9 @@ class ValidationReport(StrictModel):
 
     @model_validator(mode="after")
     def _check_overall_passed(self) -> ValidationReport:
+        level_names = [lvl.level for lvl in self.levels]
+        if len(level_names) != len(set(level_names)):
+            raise ValueError("ValidationReport must contain at most one result per validation level")
         required_levels = [lvl for lvl in self.levels if lvl.required]
         if self.overall_passed:
             if not any(lvl.executed for lvl in self.levels):

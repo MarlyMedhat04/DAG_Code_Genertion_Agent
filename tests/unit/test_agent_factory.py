@@ -16,6 +16,7 @@ from dag_codegen.models import (
     ExecutionMetrics,
     ExecutionPolicy,
     ProducedArtifact,
+    ProjectSpecification,
     TaskStatus,
     ToolDef,
 )

@@ -49,9 +49,12 @@ class DynamicDAGGenerator:
             task_id = f"task_page_{_slug(page.name)}_{index}"
             route_path = _route_to_file_path(page.route)
             dependencies = [foundation_id]
+            input_artifacts = [foundation_output]
             for component in specification.components:
                 if _component_is_used_by_page(component.reused_by, page.name, page.route):
-                    dependencies.append(component_task_ids[component.name.casefold()])
+                    component_key = component.name.casefold()
+                    dependencies.append(component_task_ids[component_key])
+                    input_artifacts.append(component_output_paths[component_key])
             nodes.append(DAGNode(
                 task_id=task_id,
                 description=f"Implement page {page.name} at route {page.route}.",

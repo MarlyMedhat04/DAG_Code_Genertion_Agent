@@ -45,6 +45,15 @@ class AgentFactory(Protocol):
         """Construct a runtime agent for the supplied task and completed dependencies."""
 
 
+class ArtifactSink(Protocol):
+    """Persistence interface for completed task artifacts."""
+
+    def commit_task_result(
+        self, task: DAGNode, result: AgentExecutionResult
+    ) -> object:
+        """Persist the task's validated outputs or raise on conflict/failure."""
+
+
 class ExecutionRun(StrictModel):
     """Execution trace plus final state of every node in one DAG run."""
 
@@ -67,11 +76,13 @@ class ExecutionEngine:
         agent_factory: AgentFactory,
         *,
         max_concurrency: int = 3,
+        artifact_sink: ArtifactSink | None = None,
     ) -> None:
         if max_concurrency < 1:
             raise ValueError("max_concurrency must be at least 1.")
         self._agent_factory = agent_factory
         self._max_concurrency = max_concurrency
+        self._artifact_sink = artifact_sink
 
     async def run(
         self,
@@ -156,6 +167,15 @@ class ExecutionEngine:
                                 )}
                             )
                             produced_paths = [item.path for item in result.produced_artifacts]
+                            if self._artifact_sink is not None:
+                                records = self._artifact_sink.commit_task_result(task, last_result)
+                                event(
+                                    "artifacts_committed",
+                                    "Task outputs were persisted to the project workspace.",
+                                    task.task_id,
+                                    agent_id,
+                                    {"paths": produced_paths, "artifact_count": len(records)},
+                                )
                             ended_at = datetime.now(timezone.utc)
                             attempts.append(TaskAttempt(
                                 task_id=task.task_id, agent_id=agent_id,

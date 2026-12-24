@@ -207,3 +207,23 @@ async def test_scheduler_rejects_context_for_different_specification(sample_spec
 def test_scheduler_requires_positive_concurrency() -> None:
     with pytest.raises(ValueError, match="at least 1"):
         ExecutionEngine(MockFactory(), max_concurrency=0)
+
+
+@pytest.mark.asyncio
+async def test_execution_engine_commits_artifacts_to_workspace(sample_spec, sample_dag, tmp_path) -> None:
+    from dag_codegen.workspace import ArtifactStore, WorkspaceManager
+
+    store = ArtifactStore(WorkspaceManager(tmp_path), "execution_project")
+    run = await ExecutionEngine(MockFactory(), artifact_sink=store).run(
+        sample_dag,
+        ProjectContext(project_id="execution_project", specification=sample_spec),
+    )
+    assert run.successful
+    assert store.read_text("src/app/globals.css") == (
+        "content for src/app/globals.css"
+    )
+    assert store.read_text("src/components/Navbar.tsx") == (
+        "content for src/components/Navbar.tsx"
+    )
+    assert len(store.list_artifacts()) == 2
+    assert sum(event.event_type == "artifacts_committed" for event in run.trace.events) == 2

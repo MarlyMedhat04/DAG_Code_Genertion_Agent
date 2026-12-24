@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from dag_codegen.models._validators import normalize_safe_relative_path, validate_identifier
 from dag_codegen.models.agent import AgentConfiguration
@@ -85,6 +85,12 @@ class TaskAttempt(StrictModel):
     def _validate_ids(cls, v: str) -> str:
         return validate_identifier(v, "id")
 
+    @model_validator(mode="after")
+    def _validate_time_order(self) -> TaskAttempt:
+        if self.ended_at < self.started_at:
+            raise ValueError("ended_at must be greater than or equal to started_at")
+        return self
+
     @field_validator("produced_paths")
     @classmethod
     def _validate_paths(cls, v: list[str]) -> list[str]:
@@ -124,3 +130,15 @@ class ExecutionTrace(StrictModel):
     @classmethod
     def _validate_ids(cls, v: str) -> str:
         return validate_identifier(v, "id")
+
+    @model_validator(mode="after")
+    def _check_result_keys(self) -> ExecutionTrace:
+        for result_key, result in self.results.items():
+            if result_key != result.task_id:
+                raise ValueError(
+                    f"ExecutionTrace result key {result_key!r} does not match "
+                    f"result.task_id {result.task_id!r}"
+                )
+        if self.ended_at is not None and self.ended_at < self.started_at:
+            raise ValueError("ended_at must be greater than or equal to started_at")
+        return self

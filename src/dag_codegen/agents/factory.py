@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from dag_codegen.agents.context import ProjectContext
 from dag_codegen.agents.prompt_builder import DynamicPromptBuilder
-from dag_codegen.agents.registry import CapabilityRegistry, RegisteredTool, ToolRegistry
+from dag_codegen.agents.registry import CapabilityRegistry, ToolRegistry
 from dag_codegen.agents.runtime import AgentBackend, ConfiguredAgent
 from dag_codegen.agents.workspace_tools import WorkspaceToolExecutor
 from dag_codegen.models import (

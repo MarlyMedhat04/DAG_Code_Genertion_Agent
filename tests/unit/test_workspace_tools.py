@@ -108,3 +108,14 @@ async def test_dynamic_agent_factory_attaches_workspace_tools_and_hydrates_stage
     )
     result = await agent.run()
     assert result.produced_artifacts[0].content == "export default function Page() {}"
+
+
+def test_new_task_attempt_clears_previous_staging(tmp_path) -> None:
+    manager = WorkspaceManager(tmp_path)
+    store = ArtifactStore(manager, "project_demo")
+    task = _task()
+    first_attempt = WorkspaceToolExecutor(manager, store, task, {})
+    first_attempt.write_file("src/app/page.tsx", "failed attempt content")
+
+    retry = WorkspaceToolExecutor(manager, store, task, {})
+    assert retry.collect_expected_artifacts() == []

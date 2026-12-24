@@ -87,7 +87,6 @@ class ExecutionEngine:
 
         started_at = datetime.now(timezone.utc)
         states = {node.task_id: TaskStatus.PENDING for node in dag.nodes}
-        nodes = dag.node_map()
         results: dict[str, AgentExecutionResult] = {}
         attempts: list[TaskAttempt] = []
         configurations: list[AgentConfiguration] = []

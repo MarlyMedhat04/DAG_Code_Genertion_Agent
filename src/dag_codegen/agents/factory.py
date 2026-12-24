@@ -34,7 +34,11 @@ class DynamicAgentFactory:
         if invalid:
             raise ValueError(f"Dependency outputs are not successful for tasks: {invalid}")
 
-        resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}\n\n        capabilities = self._capabilities.resolve(task.required_capabilities)
+        resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}
+
+        resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}
+
+        capabilities = self._capabilities.resolve(task.required_capabilities)
         tool_names = list(task.required_tools)
         for capability in capabilities:
             tool_names.extend(capability.default_tools)
@@ -43,7 +47,7 @@ class DynamicAgentFactory:
         allowed_paths = task.owned_paths or task.expected_outputs
         dependency_refs = [
             artifact.path for task_id in task.dependencies
-            for artifact in dependency_outputs[task_id].produced_artifacts
+            for artifact in resolved_dependencies[task_id].produced_artifacts
         ]
         configuration = AgentConfiguration(
             agent_id=f"agent_{uuid4().hex[:12]}",
@@ -65,6 +69,6 @@ class DynamicAgentFactory:
             execution_policy=self._default_policy,
         )
         return ConfiguredAgent(
-            configuration, task, project_context, dependency_outputs,
-            tool_definitions, self._backend
+            configuration, task, project_context, resolved_dependencies,
+            tool_definitions, self._backend, registered_tools=registered_tools
         )

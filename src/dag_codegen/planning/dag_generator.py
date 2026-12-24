@@ -25,11 +25,13 @@ class DynamicDAGGenerator:
                 "The stylesheet is scoped for reuse and responsive layouts.",
             ], priority=100,
         ))
-        component_task_ids = {}\n        component_output_paths = {}
+        component_task_ids = {}
+        component_output_paths = {}
         for index, component in enumerate(specification.components, start=1):
             task_id = f"task_component_{_slug(component.name)}_{index}"
             output_path = component.suggested_path or f"src/components/{_pascal_case(component.name)}.tsx"
-            component_task_ids[component.name.casefold()] = task_id\n            component_output_paths[component.name.casefold()] = output_path
+            component_task_ids[component.name.casefold()] = task_id
+            component_output_paths[component.name.casefold()] = output_path
             nodes.append(DAGNode(
                 task_id=task_id,
                 description=f"Implement reusable component: {component.name}.",

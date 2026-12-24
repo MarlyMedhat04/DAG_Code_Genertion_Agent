@@ -6,7 +6,6 @@ from typing import Protocol
 from dag_codegen.agents.context import ProjectContext
 from dag_codegen.models import AgentConfiguration, AgentExecutionResult, DAGNode, TaskStatus, ToolDef
 from dag_codegen.agents.registry import RegisteredTool
-from dag_codegen.agents.registry import RegisteredTool
 
 class AgentBackend(Protocol):
     """Backend contract shared by local test doubles and LLM-backed implementations."""

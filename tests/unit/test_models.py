@@ -420,3 +420,139 @@ def test_dag_validation_report_and_repair_proposal(sample_dag: TaskDAG) -> None:
     )
     assert proposal.repair_round == 1
     assert proposal.proposed_nodes[0].origin == TaskOrigin.REPAIR
+
+
+# ---------------------------------------------------------------------------
+# Cross-record integrity and lifecycle edge cases (Phase 2 hardening)
+# ---------------------------------------------------------------------------
+
+
+def test_task_dag_rejects_unknown_dependency() -> None:
+    with pytest.raises(ValidationError, match="unknown dependencies"):
+        TaskDAG(
+            dag_id="dag_missing_dep",
+            spec_id="spec_1",
+            nodes=[
+                DAGNode(
+                    task_id="task_a",
+                    description="A task",
+                    objective="Build A",
+                    dependencies=["task_not_present"],
+                    required_capabilities=["cap_a"],
+                    expected_outputs=["src/a.ts"],
+                    acceptance_criteria=["A exists"],
+                )
+            ],
+        )
+
+
+def test_task_dag_rejects_dependency_cycle() -> None:
+    common = {
+        "description": "A task",
+        "objective": "Build a component",
+        "required_capabilities": ["cap_a"],
+        "expected_outputs": ["src/a.ts"],
+        "acceptance_criteria": ["The component exists"],
+    }
+    with pytest.raises(ValidationError, match="dependency cycle"):
+        TaskDAG(
+            dag_id="dag_cycle",
+            spec_id="spec_1",
+            nodes=[
+                DAGNode(task_id="task_a", dependencies=["task_b"], **common),
+                DAGNode(task_id="task_b", dependencies=["task_a"], **common),
+            ],
+        )
+
+
+def test_task_dag_accepts_valid_multi_level_dependencies() -> None:
+    common = {
+        "description": "A task",
+        "objective": "Build a component",
+        "required_capabilities": ["cap_a"],
+        "expected_outputs": ["src/a.ts"],
+        "acceptance_criteria": ["The component exists"],
+    }
+    dag = TaskDAG(
+        dag_id="dag_chain",
+        spec_id="spec_1",
+        nodes=[
+            DAGNode(task_id="task_a", dependencies=[], **common),
+            DAGNode(task_id="task_b", dependencies=["task_a"], **common),
+            DAGNode(task_id="task_c", dependencies=["task_b"], **common),
+        ],
+    )
+    assert len(dag.nodes) == 3
+
+
+def test_artifact_record_rejects_inconsistent_version_history() -> None:
+    digest = _sha("current")
+    with pytest.raises(ValidationError, match="newest version"):
+        ArtifactRecord(
+            artifact_id="art_history",
+            path="src/a.txt",
+            owner_task_id="task_a",
+            current_version=1,
+            sha256=digest,
+            size_bytes=7,
+            versions=[
+                ArtifactVersion(version=1, author_task_id="task_a", sha256=digest, size_bytes=7),
+                ArtifactVersion(
+                    version=2,
+                    author_task_id="task_b",
+                    sha256=_sha("newer"),
+                    size_bytes=5,
+                ),
+            ],
+        )
+
+
+def test_validation_level_requires_skip_reason_when_not_executed() -> None:
+    with pytest.raises(ValidationError, match="skip_reason"):
+        ValidationLevelResult(
+            level=ValidationLevel.VISUAL,
+            executed=False,
+            passed=False,
+            summary="Browser validation was not run",
+        )
+
+
+def test_validation_report_rejects_duplicate_levels() -> None:
+    result = ValidationLevelResult(
+        level=ValidationLevel.STATIC,
+        executed=True,
+        passed=True,
+        summary="Static checks passed",
+    )
+    with pytest.raises(ValidationError, match="at most one result"):
+        ValidationReport(run_id="run_dupe", overall_passed=True, levels=[result, result])
+
+
+def test_task_attempt_rejects_negative_duration() -> None:
+    now = datetime.now(timezone.utc)
+    earlier = now.replace(year=now.year - 1)
+    with pytest.raises(ValidationError, match="ended_at"):
+        TaskAttempt(
+            task_id="task_time",
+            agent_id="agent_time",
+            attempt_number=1,
+            status=TaskStatus.FAILED,
+            started_at=now,
+            ended_at=earlier,
+        )
+
+
+def test_execution_trace_rejects_mismatched_result_key() -> None:
+    result = AgentExecutionResult(
+        task_id="task_actual",
+        agent_id="agent_actual",
+        status=TaskStatus.COMPLETED,
+        summary="Completed",
+    )
+    with pytest.raises(ValidationError, match="does not match"):
+        ExecutionTrace(
+            run_id="run_mismatch",
+            dag_id="dag_1",
+            spec_id="spec_1",
+            results={"task_other": result},
+        )

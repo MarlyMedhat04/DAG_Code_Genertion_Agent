@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from enum import StrEnum
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from dag_codegen.models._validators import (
     ensure_unique_strings,
@@ -59,6 +59,25 @@ class ArtifactRecord(StrictModel):
     @classmethod
     def _validate_path(cls, v: str) -> str:
         return normalize_safe_relative_path(v)
+
+    @model_validator(mode="after")
+    def _check_version_history(self) -> ArtifactRecord:
+        """Ensure optional version history agrees with the current artifact snapshot."""
+        if not self.versions:
+            return self
+        version_numbers = [item.version for item in self.versions]
+        if len(version_numbers) != len(set(version_numbers)):
+            raise ValueError("Artifact versions must have unique version numbers")
+        current = next(
+            (item for item in self.versions if item.version == self.current_version), None
+        )
+        if current is None:
+            raise ValueError("current_version must exist in the artifact version history")
+        if current.sha256 != self.sha256 or current.size_bytes != self.size_bytes:
+            raise ValueError("Current artifact metadata must match its current version snapshot")
+        if self.current_version != max(version_numbers):
+            raise ValueError("current_version must be the newest version in the history")
+        return self
 
 
 class FileLease(StrictModel):

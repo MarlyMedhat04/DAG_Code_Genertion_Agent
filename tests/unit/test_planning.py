@@ -46,7 +46,7 @@ def test_dag_validator_rejects_orphaned_nodes() -> None:
         dag_id="dag_orphan", spec_id="spec_orphan",
         nodes=[
             DAGNode(task_id="task_connected", **shared),
-            DAGNode(task_id="task_terminal", dependencies=["task_connected"], **shared),
+            DAGNode(task_id="task_terminal", dependencies=["task_connected"], is_terminal=True, **shared),
             DAGNode(task_id="task_orphan", **{**shared, "expected_outputs": ["src/orphan.txt"]}),
         ],
     )

@@ -131,8 +131,37 @@ class TaskDAG(StrictModel):
         return validate_identifier(v, "id")
 
     @model_validator(mode="after")
-    def _check_unique_task_ids(self) -> TaskDAG:
-        ensure_unique_strings([n.task_id for n in self.nodes], "nodes.task_id")
+    def _check_graph_integrity(self) -> TaskDAG:
+        """Reject duplicate IDs, dangling dependencies, and cycles at the contract boundary."""
+        task_ids = [node.task_id for node in self.nodes]
+        ensure_unique_strings(task_ids, "nodes.task_id")
+        known_ids = set(task_ids)
+
+        for node in self.nodes:
+            missing = sorted(set(node.dependencies) - known_ids)
+            if missing:
+                raise ValueError(
+                    f"Task {node.task_id!r} references unknown dependencies: {missing}"
+                )
+
+        # Dependencies point from prerequisite -> dependent for cycle detection.
+        dependency_map = {node.task_id: node.dependencies for node in self.nodes}
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(task_id: str) -> None:
+            if task_id in visiting:
+                raise ValueError(f"TaskDAG contains a dependency cycle involving {task_id!r}")
+            if task_id in visited:
+                return
+            visiting.add(task_id)
+            for dependency_id in dependency_map[task_id]:
+                visit(dependency_id)
+            visiting.remove(task_id)
+            visited.add(task_id)
+
+        for task_id in task_ids:
+            visit(task_id)
         return self
 
     def get_node(self, task_id: str) -> DAGNode:

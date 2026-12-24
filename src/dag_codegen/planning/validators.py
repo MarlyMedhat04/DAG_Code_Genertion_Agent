@@ -27,10 +27,10 @@ class DAGValidator:
             for dependency_id in node.dependencies:
                 graph.add_edge(dependency_id, node.task_id)
         errors, warnings = [], []
-        terminal_nodes = sorted(task_id for task_id in graph.nodes if graph.out_degree(task_id) == 0)
+        terminal_nodes = sorted(node.task_id for node in dag.nodes if node.is_terminal)
         orphan_nodes = []
         if not terminal_nodes:
-            errors.append("Task graph has no terminal node.")
+            errors.append("Task graph has no explicitly designated terminal objective node.")
         else:
             for task_id in graph.nodes:
                 if not any(nx.has_path(graph, task_id, terminal) for terminal in terminal_nodes):

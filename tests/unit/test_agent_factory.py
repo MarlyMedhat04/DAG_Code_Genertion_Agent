@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 import pytest
 
 from dag_codegen.agents import DynamicAgentFactory, ProjectContext
-from dag_codegen.agents.registry import CapabilityRegistry, RegisteredTool, RegistryError, ToolRegistry
+from dag_codegen.agents.registry import RegisteredTool, RegistryError, ToolRegistry
 from dag_codegen.models import (
     AgentConfiguration,
     AgentExecutionResult,
@@ -16,7 +16,6 @@ from dag_codegen.models import (
     ExecutionMetrics,
     ExecutionPolicy,
     ProducedArtifact,
-    ProjectSpecification,
     TaskStatus,
     ToolDef,
 )

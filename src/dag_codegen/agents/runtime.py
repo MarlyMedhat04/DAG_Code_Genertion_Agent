@@ -84,11 +84,7 @@ class OpenAIAgentBackend:
         tool_notes = [f"- {t.tool_name}: {t.description}; schema={t.parameters_schema}" for t in tools]
         system_prompt = configuration.synthesized_prompt
         if tool_notes:
-            system_prompt += "
-
-Permitted tool catalog (metadata only):
-" + "
-".join(tool_notes)
+            system_prompt += "\n\nPermitted tool catalog (metadata only):\n" + "\n".join(tool_notes)
         response = await self._client.beta.chat.completions.parse(
             model=self._model, temperature=configuration.execution_policy.temperature,
             max_tokens=configuration.execution_policy.max_tokens,

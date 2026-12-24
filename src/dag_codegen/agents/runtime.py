@@ -4,7 +4,9 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 from dag_codegen.agents.context import ProjectContext
-from dag_codegen.models import AgentConfiguration, AgentExecutionResult, DAGNode, TaskStatus, ToolDef\nfrom dag_codegen.agents.registry import RegisteredTool
+from dag_codegen.models import AgentConfiguration, AgentExecutionResult, DAGNode, TaskStatus, ToolDef
+from dag_codegen.agents.registry import RegisteredTool
+from dag_codegen.agents.registry import RegisteredTool
 
 class AgentBackend(Protocol):
     """Backend contract shared by local test doubles and LLM-backed implementations."""
@@ -19,12 +21,15 @@ class ConfiguredAgent:
     def __init__(self, configuration: AgentConfiguration, task: DAGNode,
                  project_context: ProjectContext,
                  dependency_outputs: Mapping[str, AgentExecutionResult],
-                 tools: Sequence[ToolDef], backend: AgentBackend,\n                 registered_tools: Sequence[RegisteredTool] = ()) -> None:
+                 tools: Sequence[ToolDef], backend: AgentBackend,
+                 registered_tools: Sequence[RegisteredTool] = ()) -> None:
         self.configuration = configuration
         self.task = task
         self.project_context = project_context
         self.dependency_outputs = dict(dependency_outputs)
         self.tools = list(tools)
+        self.registered_tools = list(registered_tools)
+        self.tool_handlers = {item.definition.tool_name: item.handler for item in registered_tools}
         self._backend = backend
 
     async def run(self) -> AgentExecutionResult:
@@ -80,7 +85,11 @@ class OpenAIAgentBackend:
         tool_notes = [f"- {t.tool_name}: {t.description}; schema={t.parameters_schema}" for t in tools]
         system_prompt = configuration.synthesized_prompt
         if tool_notes:
-            system_prompt += "\n\nPermitted tool catalog (metadata only):\n" + "\n".join(tool_notes)
+            system_prompt += "
+
+Permitted tool catalog (metadata only):
+" + "
+".join(tool_notes)
         response = await self._client.beta.chat.completions.parse(
             model=self._model, temperature=configuration.execution_policy.temperature,
             max_tokens=configuration.execution_policy.max_tokens,

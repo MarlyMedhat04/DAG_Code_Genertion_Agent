@@ -36,8 +36,6 @@ class DynamicAgentFactory:
 
         resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}
 
-        resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}
-
         capabilities = self._capabilities.resolve(task.required_capabilities)
         tool_names = list(task.required_tools)
         for capability in capabilities:

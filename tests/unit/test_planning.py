@@ -38,7 +38,8 @@ def test_dag_page_tasks_depend_on_components_used_by_that_page() -> None:
     dag = DynamicDAGGenerator().generate(spec)
     nav_task = next(node for node in dag.nodes if node.task_id.startswith("task_component_sitenavigation"))
     login_task = next(node for node in dag.nodes if node.task_id.startswith("task_page_login"))
-    assert nav_task.task_id in login_task.dependencies\n    assert "src/components/SiteNavigation.tsx" in login_task.input_artifacts
+    assert nav_task.task_id in login_task.dependencies
+    assert "src/components/SiteNavigation.tsx" in login_task.input_artifacts
 
 def test_dag_validator_rejects_orphaned_nodes() -> None:
     shared = dict(description="Task", objective="Do work", required_capabilities=["capability"], expected_outputs=["src/a.txt"], acceptance_criteria=["Output exists"])

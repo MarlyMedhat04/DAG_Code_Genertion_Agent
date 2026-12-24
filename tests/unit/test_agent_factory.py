@@ -11,7 +11,6 @@ from dag_codegen.agents.registry import RegisteredTool, RegistryError, ToolRegis
 from dag_codegen.models import (
     AgentConfiguration,
     AgentExecutionResult,
-    CapabilityDef,
     DAGNode,
     ExecutionMetrics,
     ExecutionPolicy,

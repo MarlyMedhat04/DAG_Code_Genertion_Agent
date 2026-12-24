@@ -7,8 +7,6 @@ from datetime import datetime, timezone
 from typing import Protocol
 from uuid import uuid4
 
-from pydantic import Field
-
 from dag_codegen.agents.context import ProjectContext
 from dag_codegen.models import (
     ALLOWED_STATUS_TRANSITIONS,

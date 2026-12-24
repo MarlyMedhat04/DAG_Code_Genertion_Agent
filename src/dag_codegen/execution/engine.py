@@ -16,7 +16,6 @@ from dag_codegen.models import (
     ExecutionEvent,
     ExecutionMetrics,
     ExecutionTrace,
-    ProducedArtifact,
     RunStatus,
     StrictModel,
     TaskAttempt,

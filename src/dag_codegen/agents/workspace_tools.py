@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 from typing import Any
 
 from dag_codegen.agents.registry import RegisteredTool
@@ -39,6 +40,9 @@ class WorkspaceToolExecutor:
         ).resolve()
         if not self._staging.is_relative_to(self._workspace):
             raise ValueError("Task staging directory escaped the project workspace.")
+        # A retry gets a fresh staging area; never let a failed attempt leak stale output.
+        if self._staging.exists():
+            shutil.rmtree(self._staging)
         self._staging.mkdir(parents=True, exist_ok=True)
 
     @staticmethod

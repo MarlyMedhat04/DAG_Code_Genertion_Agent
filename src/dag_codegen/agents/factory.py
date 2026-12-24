@@ -34,7 +34,7 @@ class DynamicAgentFactory:
         if invalid:
             raise ValueError(f"Dependency outputs are not successful for tasks: {invalid}")
 
-        capabilities = self._capabilities.resolve(task.required_capabilities)
+        resolved_dependencies = {task_id: dependency_outputs[task_id] for task_id in task.dependencies}\n\n        capabilities = self._capabilities.resolve(task.required_capabilities)
         tool_names = list(task.required_tools)
         for capability in capabilities:
             tool_names.extend(capability.default_tools)
@@ -49,7 +49,7 @@ class DynamicAgentFactory:
             agent_id=f"agent_{uuid4().hex[:12]}",
             task_id=task.task_id,
             synthesized_prompt=self._prompt_builder.build(
-                task, project_context, dependency_outputs, capabilities, tool_definitions
+                task, project_context, resolved_dependencies, capabilities, tool_definitions
             ),
             selected_capabilities=[item.capability_id for item in capabilities],
             selected_tools=[item.tool_name for item in tool_definitions],

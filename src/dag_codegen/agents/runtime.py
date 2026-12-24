@@ -67,13 +67,15 @@ class ConfiguredAgent:
             ) from exc
 
         if self.workspace_tool_executor is not None and result.status == TaskStatus.COMPLETED:
-            existing = {artifact.path for artifact in result.produced_artifacts}
             staged = self.workspace_tool_executor.collect_expected_artifacts()
-            additions = [artifact for artifact in staged if artifact.path not in existing]
-            if additions:
-                result = result.model_copy(
-                    update={"produced_artifacts": [*result.produced_artifacts, *additions]}
-                )
+            staged_by_path = {artifact.path: artifact for artifact in staged}
+            merged = [
+                staged_by_path.pop(artifact.path, artifact)
+                for artifact in result.produced_artifacts
+            ]
+            merged.extend(staged_by_path.values())
+            if merged != result.produced_artifacts:
+                result = result.model_copy(update={"produced_artifacts": merged})
 
         if result.task_id != self.task.task_id:
             raise ValueError("Agent result task_id does not match the configured DAG task.")

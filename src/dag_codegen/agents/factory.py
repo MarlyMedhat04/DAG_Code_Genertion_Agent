@@ -27,6 +27,12 @@ class DynamicAgentFactory:
         missing = sorted(set(task.dependencies) - dependency_outputs.keys())
         if missing:
             raise ValueError(f"Cannot create agent before dependencies complete: {missing}")
+        mismatched = sorted(
+            task_id for task_id in task.dependencies
+            if dependency_outputs[task_id].task_id != task_id
+        )
+        if mismatched:
+            raise ValueError(f"Dependency result keys do not match task IDs: {mismatched}")
         invalid = sorted(
             task_id for task_id in task.dependencies
             if dependency_outputs[task_id].status.value != "completed"

@@ -67,7 +67,14 @@ class DynamicAgentFactory:
             tool_names.extend(capability.default_tools)
 
         workspace_executor = None
-        registered_tools = self._tools.resolve(tool_names)
+        workspace_tool_names = {
+            "read_workspace_file", "write_workspace_file", "list_workspace_files"
+        }
+        registry_names = [
+            name for name in tool_names
+            if self._workspace_manager is None or name not in workspace_tool_names
+        ]
+        registered_tools = self._tools.resolve(registry_names)
         if self._workspace_manager is not None:
             store = ArtifactStore(self._workspace_manager, project_context.project_id)
             dependency_artifacts = {
